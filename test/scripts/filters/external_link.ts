@@ -308,3 +308,35 @@ describe('External link - post', () => {
     hexo.config.external_link.exclude = '';
   });
 });
+
+describe('External link - config changes without reloading module', () => {
+  const link = '<a href="https://hexo.io/">Hexo</a>';
+  const expected = '<a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a>';
+
+  const createHexo = (enable: boolean, field: 'site' | 'post') => {
+    const hexo = new Hexo();
+    hexo.config = {
+      url: 'https://example.com',
+      external_link: { enable, field, exclude: '' }
+    } as any;
+    return hexo;
+  };
+
+  it('site filter works after being skipped by a previous config', () => {
+    const disabled = createHexo(false, 'site');
+    should.not.exist(externalLinkFilter.call(disabled, link));
+
+    const enabled = createHexo(true, 'site');
+    externalLinkFilter.call(enabled, link).should.eql(expected);
+  });
+
+  it('post filter works after being skipped by a previous config', () => {
+    const disabled = createHexo(false, 'post');
+    externalLinkPostFilter.call(disabled, { content: link } as any);
+
+    const enabled = createHexo(true, 'post');
+    const data = { content: link } as any;
+    externalLinkPostFilter.call(enabled, data);
+    data.content.should.eql(expected);
+  });
+});
